@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PackSmart — Weather & Packing Assistant</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-gradient: linear-gradient(135deg, #f0fdf4 0%, #eff6ff 100%);
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-muted: #6b7280;
+            --border: #e5e7eb;
+            --error-bg: #fee2e2;
+            --error-text: #991b1b;
+            --warning-bg: #fef3c7;
+            --warning-text: #92400e;
+            --success: #10b981;
+            --radius: 12px;
+            --shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 1rem;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 800px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            color: #1e3a8a;
+            margin-bottom: 0.25rem;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            padding: 1.25rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 1rem;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 200px;
+            padding: 0.75rem 1rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.25rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            white-space: nowrap;
+        }
+
+        button:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+        }
+        .btn-outline:hover {
+            background-color: #f3f4f6;
+        }
+
+        .status-message {
+            text-align: center;
+            padding: 0.75rem;
+            margin-top: 0.75rem;
+            border-radius: 8px;
+            font-weight: 500;
+            font-size: 0.95rem;
+            display: none;
+        }
+
+        .status-message.loading {
+            display: block;
+            background-color: #eff6ff;
+            color: #1e40af;
+        }
+
+        .status-message.error {
+            display: block;
+            background-color: var(--error-bg);
+            color: var(--error-text);
+        }
+
+        .status-message.offline {
+            display: block;
+            background-color: var(--warning-bg);
+            color: var(--warning-text);
+        }
+
+        /* Favorites Section */
+        .favorites-section {
+            margin-bottom: 1rem;
+        }
+
+        .section-title {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #1e3a8a;
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .favorites-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .favorite-chip {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 0.4rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            border: 1px solid #bae6fd;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            transition: background 0.2s;
+        }
+
+        .favorite-chip:hover {
+            background: #bae6fd;
+        }
+
+        .favorite-chip .remove-fav {
+            font-size: 1rem;
+            color: #0369a1;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .no-favorites {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            font-style: italic;
+        }
+
+        /* Tabs & Layout */
+        .view-mode-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .view-mode-tabs button {
+            flex: 1;
+            padding: 0.6rem;
+            font-size: 0.95rem;
+        }
+
+        .forecast-container {
+            display: none;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .forecast-header {
+            background: var(--card-bg);
+            padding: 1rem 1.25rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+
+        .forecast-header h2 {
+            font-size: 1.35rem;
+            color: #1e3a8a;
+        }
+
+        .forecast-header span {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+            gap: 0.5rem;
+        }
+
+        .day-card {
+            background: var(--card-bg);
+            padding: 0.75rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .day-name {
+            font-weight: 600;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .day-date {
+            font-size: 0.75rem;
+            color: #9ca3af;
+        }
+
+        .day-icon {
+            font-size: 1.75rem;
+            margin: 0.15rem 0;
+        }
+
+        .day-temps {
+            display: flex;
+            justify-content: center;
+            gap: 0.4rem;
+            font-size: 0.9rem;
+        }
+
+        .temp-max {
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .temp-min {
+            color: var(--text-muted);
+        }
+
+        .day-desc {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        /* Packing List Section */
+        .packing-card {
+            background: var(--card-bg);
+            padding: 1.25rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .packing-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .packing-header h3 {
+            font-size: 1.15rem;
+            color: #1e3a8a;
+        }
+
+        .packing-add-box {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .packing-items {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .packing-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.6rem 0.8rem;
+            background: #f9fafb;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: background 0.2s;
+        }
+
+        .packing-item.checked {
+            background: #f0fdf4;
+            border-color: #bbf7d0;
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .packing-item-left {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            cursor: pointer;
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .packing-item input[type="checkbox"] {
+            width: 1.1rem;
+            height: 1.1rem;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .delete-item {
+            color: #ef4444;
+            cursor: pointer;
+            font-weight: bold;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+        }
+        .delete-item:hover {
+            background: #fee2e2;
+        }
+
+        /* Comparison Section */
+        .comparison-container {
+            display: none;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .comparison-selectors {
+            background: var(--card-bg);
+            padding: 1.25rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 0.75rem;
+            align-items: center;
+        }
+
+        @media (max-width: 640px) {
+            .comparison-selectors {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .comparison-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            .comparison-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .comparison-column {
+            background: var(--card-bg);
+            padding: 1rem;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+
+        select {
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            outline: none;
+            background: white;
+            cursor: pointer;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>PackSmart</h1>
+            <p>Weather-powered packing lists & offline support.</p>
+        </header>
+
+        <!-- Navigation / Mode switch -->
+        <div class="view-mode-tabs">
+            <button id="tab-search" onclick="switchView('search')">Search & Pack</button>
+            <button id="tab-compare" class="btn-outline" onclick="switchView('compare')">Compare 2 Cities</button>
+        </div>
+
+        <!-- Favorites Quick Access -->
+        <div class="card favorites-section">
+            <div class="section-title">
+                <span>⭐ Favorite Cities</span>
+            </div>
+            <div id="favorites-chips" class="favorites-chips">
+                <span class="no-favorites">No favorite cities saved yet. Search and click "Add to Favorites".</span>
+            </div>
+        </div>
+
+        <!-- Single Search View -->
+        <div id="view-search">
+            <div class="card">
+                <form id="search-form" class="search-box">
+                    <input type="text" id="city-input" placeholder="Enter city name (e.g. Tokyo, London)..." required autocomplete="off">
+                    <button type="submit">Search</button>
+                </form>
+                <div id="status-message" class="status-message"></div>
+            </div>
+
+            <div id="forecast-container" class="forecast-container">
+                <div class="forecast-header">
+                    <div>
+                        <h2 id="location-title">City Name</h2>
+                        <span id="location-country">Country / Region</span>
+                    </div>
+                    <div class="action-buttons">
+                        <button id="fav-btn" class="btn-outline" onclick="toggleCurrentFavorite()">⭐ Favorite</button>
+                    </div>
+                </div>
+
+                <div id="days-grid" class="days-grid"></div>
+
+                <!-- Smart Packing List Card -->
+                <div class="packing-card">
+                    <div class="packing-header">
+                        <h3>🧳 Smart Packing List</h3>
+                        <span id="packing-summary" style="color: var(--text-muted); font-size: 0.9rem;">0/0 packed</span>
+                    </div>
+                    <div class="packing-add-box">
+                        <input type="text" id="new-item-input" placeholder="Add custom item..." autocomplete="off">
+                        <button onclick="addCustomPackingItem()">Add</button>
+                    </div>
+                    <div id="packing-items" class="packing-items"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Compare View -->
+        <div id="view-compare" style="display: none;">
+            <div class="comparison-container" id="comparison-container" style="display: flex;">
+                <div class="comparison-selectors">
+                    <select id="compare-city-1">
+                        <option value="">Select City 1...</option>
+                    </select>
+                    <select id="compare-city-2">
+                        <option value="">Select City 2...</option>
+                    </select>
+                    <button onclick="runComparison()">Compare</button>
+                </div>
+                <div id="comparison-results" class="comparison-grid" style="display: none;">
+                    <div class="comparison-column" id="col-1">
+                        <h3>City 1</h3>
+                        <div class="days-grid" id="grid-1"></div>
+                    </div>
+                    <div class="comparison-column" id="col-2">
+                        <h3>City 2</h3>
+                        <div class="days-grid" id="grid-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State
+        let favorites = JSON.parse(localStorage.getItem('packsmart_favorites')) || [];
+        let currentCityData = null; 
+        let packingList = [];
+
+        // DOM Elements
+        const searchForm = document.getElementById('search-form');
+        const cityInput = document.getElementById('city-input');
+        const statusMessage = document.getElementById('status-message');
+        const forecastContainer = document.getElementById('forecast-container');
+        const locationTitle = document.getElementById('location-title');
+        const locationCountry = document.getElementById('location-country');
+        const daysGrid = document.getElementById('days-grid');
+        const favBtn = document.getElementById('fav-btn');
+        const favoritesChips = document.getElementById('favorites-chips');
+        const packingItemsContainer = document.getElementById('packing-items');
+        const packingSummary = document.getElementById('packing-summary');
+        const newItemInput = document.getElementById('new-item-input');
+
+        // Init
+        renderFavorites();
+        updateCompareDropdowns();
+
+        function switchView(mode) {
+            const searchView = document.getElementById('view-search');
+            const compareView = document.getElementById('view-compare');
+            const tabSearch = document.getElementById('tab-search');
+            const tabCompare = document.getElementById('tab-compare');
+
+            if (mode === 'search') {
+                searchView.style.display = 'block';
+                compareView.style.display = 'none';
+                tabSearch.className = '';
+                tabCompare.className = 'btn-outline';
+            } else {
+                searchView.style.display = 'none';
+                compareView.style.display = 'block';
+                tabSearch.className = 'btn-outline';
+                tabCompare.className = '';
+                updateCompareDropdowns();
+            }
+        }
+
+        function getWeatherDetails(code) {
+            const weatherMap = {
+                0: { label: 'Clear sky', icon: '☀️' },
+                1: { label: 'Mainly clear', icon: '🌤️' },
+                2: { label: 'Partly cloudy', icon: '⛅' },
+                3: { label: 'Overcast', icon: '☁️' },
+                45: { label: 'Foggy', icon: '🌫️' },
+                48: { label: 'Rime fog', icon: '🌫️' },
+                51: { label: 'Light drizzle', icon: '🌦️' },
+                53: { label: 'Moderate drizzle', icon: '🌧️' },
+                55: { label: 'Dense drizzle', icon: '🌧️' },
+                61: { label: 'Slight rain', icon: '🌦️' },
+                62: { label: 'Moderate rain', icon: '🌧️' },
+                63: { label: 'Heavy rain', icon: '🌧️' },
+                71: { label: 'Slight snow', icon: '🌨️' },
+                73: { label: 'Moderate snow', icon: '❄️' },
+                75: { label: 'Heavy snow', icon: '❄️' },
+                95: { label: 'Thunderstorm', icon: '⚡' }
+            };
+            return weatherMap[code] || { label: 'Variable', icon: '🌡️' };
+        }
+
+        function showStatus(message, type) {
+            statusMessage.textContent = message;
+            statusMessage.className = `status-message ${type}`;
+            if (type === 'loading' || type === 'error') {
+                forecastContainer.style.display = 'none';
+            }
+        }
+
+        function hideStatus() {
+            statusMessage.textContent = '';
+            statusMessage.className = 'status-message';
+        }
+
+        searchForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const cityName = cityInput.value.trim();
+            if (!cityName) return;
+            await searchAndDisplayCity(cityName);
+        });
+
+        async function searchAndDisplayCity(cityName) {
+            showStatus(`Searching for "${cityName}"...`, 'loading');
+
+            const cacheKey = `packsmart_cache_${cityName.toLowerCase()}`;
+
+            try {
+                // Check online status or network availability
+                if (!navigator.onLine) {
+                    throw new Error('OFFLINE');
+                }
+
+                const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=en&format=json`);
+                const geoData = await geoRes.json();
+
+                if (!geoData.results || geoData.results.length === 0) {
+                    showStatus(`City "${cityName}" not found. Please check spelling and try again.`, 'error');
+                    return;
+                }
+
+                const location = geoData.results[0];
+                const { latitude, longitude, name, country, admin1 } = location;
+
+                showStatus(`Fetching 5-day forecast for ${name}...`, 'loading');
+
+                const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&daily=temperature_2m_max,temperature_2m_min,weathercode&timezone=auto`);
+                const weatherData = await weatherRes.json();
+
+                if (!weatherData.daily) {
+                    throw new Error('Failed to retrieve weather forecast data.');
+                }
+
+                const cachePayload = {
+                    name,
+                    country,
+                    admin1,
+                    latitude,
+                    longitude,
+                    daily: weatherData.daily,
+                    timestamp: new Date().toLocaleString()
+                };
+
+                // Save to localStorage cache
+                localStorage.setItem(cacheKey, JSON.stringify(cachePayload));
+                localStorage.setItem('packsmart_last_city', cityName.toLowerCase());
+
+                displayLoadedCityData(cachePayload);
+
+            } catch (err) {
+                console.warn('Network error or offline mode detected:', err);
+
+                // Attempt to load from cache
+                const cachedRaw = localStorage.getItem(cacheKey) || (cityName.toLowerCase() === localStorage.getItem('packsmart_last_city') ? localStorage.getItem(`packsmart_cache_${localStorage.getItem('packsmart_last_city')}`) : null);
+
+                if (cachedRaw) {
+                    const cachedData = JSON.parse(cachedRaw);
+                    showStatus(`📶 You're offline. Showing last saved forecast from ${cachedData.timestamp}.`, 'offline');
+                    displayLoadedCityData(cachedData);
+                } else {
+                    showStatus('📶 No internet connection and no saved forecast found for this city.', 'error');
+                }
+            }
+        }
+
+        function displayLoadedCityData(data) {
+            currentCityData = data;
+            hideStatus();
+            renderForecast(data.daily, daysGrid);
+            locationTitle.textContent = data.name;
+            locationCountry.textContent = [data.admin1, data.country].filter(Boolean).join(', ');
+            forecastContainer.style.display = 'flex';
+            updateFavButtonState();
+            generateSmartPackingList(data.daily);
+        }
+
+        function renderForecast(daily, container) {
+            container.innerHTML = '';
+            for (let i = 0; i < 5; i++) {
+                const dateStr = daily.time[i];
+                const maxTemp = Math.round(daily.temperature_2m_max[i]);
+                const minTemp = Math.round(daily.temperature_2m_min[i]);
+                const weatherCode = daily.weathercode[i];
+
+                const dateObj = new Date(dateStr);
+                const dayName = i === 0 ? 'Today' : dateObj.toLocaleDateString('en-US', { weekday: 'short' });
+                const formattedDate = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+                const weather = getWeatherDetails(weatherCode);
+
+                const card = document.createElement('div');
+                card.className = 'day-card';
+                card.innerHTML = `
+                    <div class="day-name">${dayName}</div>
+                    <div class="day-date">${formattedDate}</div>
+                    <div class="day-icon">${weather.icon}</div>
+                    <div class="day-temps">
+                        <span class="temp-max">${maxTemp}°</span>
+                        <span class="temp-min">${minTemp}°</span>
+                    </div>
+                    <div class="day-desc">${weather.label}</div>
+                `;
+                container.appendChild(card);
+            }
+        }
+
+        function generateSmartPackingList(daily) {
+            let items = [
+                { id: 'ess-1', text: 'Comfortable walking shoes', checked: false, custom: false },
+                { id: 'ess-2', text: 'Phone charger & adapter', checked: false, custom: false },
+                { id: 'ess-3', text: 'Toiletries & toothbrush', checked: false, custom: false },
+                { id: 'ess-4', text: 'Medications / First Aid', checked: false, custom: false }
+            ];
+
+            let hasRain = false;
+            let hasSnow = false;
+            let maxTempAll = Math.max(...daily.temperature_2m_max);
+            let minTempAll = Math.min(...daily.temperature_2m_min);
+
+            for (let i = 0; i < 5; i++) {
+                const code = daily.weathercode[i];
+                if ([51, 53, 55, 61, 62, 63, 95].includes(code)) hasRain = true;
+                if ([71, 73, 75].includes(code)) hasSnow = true;
+            }
+
+            if (hasRain) {
+                items.push({ id: 'w-rain-1', text: '☔ Umbrella or Raincoat', checked: false, custom: false });
+                items.push({ id: 'w-rain-2', text: 'Waterproof shoes', checked: false, custom: false });
+            }
+
+            if (hasSnow || minTempAll < 5) {
+                items.push({ id: 'w-cold-1', text: '🧥 Heavy winter coat or jacket', checked: false, custom: false });
+                items.push({ id: 'w-cold-2', text: 'Thermal layers / Sweaters', checked: false, custom: false });
+                items.push({ id: 'w-cold-3', text: 'Gloves and beanie hat', checked: false, custom: false });
+            } else if (maxTempAll > 25) {
+                items.push({ id: 'w-hot-1', text: '🕶️ Sunglasses & Sunscreen', checked: false, custom: false });
+                items.push({ id: 'w-hot-2', text: 'Shorts & lightweight clothing', checked: false, custom: false });
+                items.push({ id: 'w-hot-3', text: 'Sun hat or cap', checked: false, custom: false });
+            }
+
+            packingList = items;
+            renderPackingList();
+        }
+
+        function renderPackingList() {
+            packingItemsContainer.innerHTML = '';
+            let checkedCount = 0;
+
+            packingList.forEach((item, index) => {
+                if (item.checked) checkedCount++;
+
+                const div = document.createElement('div');
+                div.className = `packing-item ${item.checked ? 'checked' : ''}`;
+                div.innerHTML = `
+                    <div class="packing-item-left" onclick="togglePackingItem(${index})">
+                        <input type="checkbox" ${item.checked ? 'checked' : ''} onclick="event.stopPropagation(); togglePackingItem(${index})">
+                        <span>${item.text}</span>
+                    </div>
+                    ${item.custom ? `<span class="delete-item" onclick="deleteCustomItem(${index})" title="Remove">&times;</span>` : ''}
+                `;
+                packingItemsContainer.appendChild(div);
+            });
+
+            packingSummary.textContent = `${checkedCount}/${packingList.length} packed`;
+        }
+
+        function togglePackingItem(index) {
+            packingList[index].checked = !packingList[index].checked;
+            renderPackingList();
+        }
+
+        function addCustomPackingItem() {
+            const text = newItemInput.value.trim();
+            if (!text) return;
+
+            packingList.push({
+                id: 'custom-' + Date.now(),
+                text: text,
+                checked: false,
+                custom: true
+            });
+
+            newItemInput.value = '';
+            renderPackingList();
+        }
+
+        function deleteCustomItem(index) {
+            packingList.splice(index, 1);
+            renderPackingList();
+        }
+
+        // Favorites Management
+        function saveFavorite(cityObj) {
+            if (!favorites.some(f => f.name.toLowerCase() === cityObj.name.toLowerCase())) {
+                favorites.push(cityObj);
+                localStorage.setItem('packsmart_favorites', JSON.stringify(favorites));
+                renderFavorites();
+                updateCompareDropdowns();
+            }
+        }
+
+        function removeFavorite(cityName) {
+            favorites = favorites.filter(f => f.name.toLowerCase() !== cityName.toLowerCase());
+            localStorage.setItem('packsmart_favorites', JSON.stringify(favorites));
+            renderFavorites();
+            updateCompareDropdowns();
+            updateFavButtonState();
+        }
+
+        function toggleCurrentFavorite() {
+            if (!currentCityData) return;
+            const exists = favorites.some(f => f.name.toLowerCase() === currentCityData.name.toLowerCase());
+            if (exists) {
+                removeFavorite(currentCityData.name);
+            } else {
+                saveFavorite({
+                    name: currentCityData.name,
+                    country: currentCityData.country,
+                    admin1: currentCityData.admin1,
+                    latitude: currentCityData.latitude,
+                    longitude: currentCityData.longitude
+                });
+            }
+            updateFavButtonState();
+        }
+
+        function updateFavButtonState() {
+            if (!currentCityData) return;
+            const exists = favorites.some(f => f.name.toLowerCase() === currentCityData.name.toLowerCase());
+            favBtn.textContent = exists ? '⭐ Favorited' : '☆ Favorite';
+            favBtn.style.borderColor = exists ? 'var(--primary)' : 'var(--border)';
+            favBtn.style.color = exists ? 'var(--primary)' : 'var(--text-main)';
+        }
+
+        function renderFavorites() {
+            if (favorites.length === 0) {
+                favoritesChips.innerHTML = `<span class="no-favorites">No favorite cities saved yet. Search and click "Favorite".</span>`;
+                return;
+            }
+
+            favoritesChips.innerHTML = '';
+            favorites.forEach(fav => {
+                const chip = document.createElement('div');
+                chip.className = 'favorite-chip';
+                chip.innerHTML = `
+                    <span onclick="loadFavoriteCity('${encodeURIComponent(fav.name)}')">📍 ${fav.name}</span>
+                    <span class="remove-fav" onclick="event.stopPropagation(); removeFavorite('${fav.name.replace(/'/g, "\\'")}')">&times;</span>
+                `;
+                favoritesChips.appendChild(chip);
+            });
+        }
+
+        async function loadFavoriteCity(encodedName) {
+            const cityName = decodeURIComponent(encodedName);
+            cityInput.value = cityName;
+            switchView('search');
+            await searchAndDisplayCity(cityName);
+        }
+
+        // Comparison feature
+        function updateCompareDropdowns() {
+            const sel1 = document.getElementById('compare-city-1');
+            const sel2 = document.getElementById('compare-city-2');
+
+            const currentVal1 = sel1.value;
+            const currentVal2 = sel2.value;
+
+            let optionsHtml = '<option value="">Select city...</option>';
+            favorites.forEach(fav => {
+                optionsHtml += `<option value="${fav.name}">${fav.name} (${[fav.admin1, fav.country].filter(Boolean).join(', ')})</option>`;
+            });
+
+            sel1.innerHTML = optionsHtml;
+            sel2.innerHTML = optionsHtml;
+
+            if (currentVal1) sel1.value = currentVal1;
+            if (currentVal2) sel2.value = currentVal2;
+        }
+
+        async function runComparison() {
+            const name1 = document.getElementById('compare-city-1').value;
+            const name2 = document.getElementById('compare-city-2').value;
+
+            if (!name1 || !name2) {
+                alert('Please select two cities to compare.');
+                return;
+            }
+
+            if (name1 === name2) {
+                alert('Please select two different cities for comparison.');
+                return;
+            }
+
+            const city1 = favorites.find(f => f.name === name1);
+            const city2 = favorites.find(f => f.name === name2);
+
+            if (!city1 || !city2) return;
+
+            try {
+                if (!navigator.onLine) {
+                    throw new Error('OFFLINE');
+                }
+
+                const [res1, res2] = await Promise.all([
+                    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${city1.latitude}&longitude=${city1.longitude}&daily=temperature_2m_max,temperature_2m_min,weathercode&timezone=auto`),
+                    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${city2.latitude}&longitude=${city2.longitude}&daily=temperature_2m_max,temperature_2m_min,weathercode&timezone=auto`)
+                ]);
+
+                const data1 = await res1.json();
+                const data2 = await res2.json();
+
+                document.getElementById('col-1').querySelector('h3').textContent = `${city1.name}`;
+                document.getElementById('col-2').querySelector('h3').textContent = `${city2.name}`;
+
+                renderForecast(data1.daily, document.getElementById('grid-1'));
+                renderForecast(data2.daily, document.getElementById('grid-2'));
+
+                document.getElementById('comparison-results').style.display = 'grid';
+
+            } catch (err) {
+                console.warn(err);
+                // Try to load comparison from cached data if offline
+                const cache1 = localStorage.getItem(`packsmart_cache_${city1.name.toLowerCase()}`);
+                const cache2 = localStorage.getItem(`packsmart_cache_${city2.name.toLowerCase()}`);
+
+                if (cache1 && cache2) {
+                    const data1 = JSON.parse(cache1);
+                    const data2 = JSON.parse(cache2);
+
+                    document.getElementById('col-1').querySelector('h3').textContent = `${city1.name} (Offline)`;
+                    document.getElementById('col-2').querySelector('h3').textContent = `${city2.name} (Offline)`;
+
+                    renderForecast(data1.daily, document.getElementById('grid-1'));
+                    renderForecast(data2.daily, document.getElementById('grid-2'));
+
+                    document.getElementById('comparison-results').style.display = 'grid';
+                    alert('📶 Offline mode: Showing last cached comparison data.');
+                } else {
+                    alert('📶 No internet connection and missing cached data for comparison.');
+                }
+            }
+        }
+    </script>
+</body>
+</html>
